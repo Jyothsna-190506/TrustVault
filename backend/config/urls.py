@@ -1,0 +1,16 @@
+"""URL configuration for TrustVault backend."""
+
+from django.contrib import admin
+from django.http import JsonResponse
+from django.urls import path
+
+
+def health_check(_request):
+    """Minimal liveness probe endpoint."""
+    return JsonResponse({"status": "ok", "service": "trustvault-api"})
+
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/health/", health_check, name="health-check"),
+]
