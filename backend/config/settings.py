@@ -183,6 +183,7 @@ CORS_ALLOWED_ORIGINS = env_list(
     "http://localhost:5173,http://127.0.0.1:5173",
 )
 CORS_ALLOW_CREDENTIALS = True
+CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
 # Production security hardening behind Render TLS reverse proxy
 SECURE_CONTENT_TYPE_NOSNIFF = True

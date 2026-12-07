@@ -107,6 +107,15 @@ class AuditLog(models.Model):
         SHARE_UPDATED = "SHARE_UPDATED", "Share permission updated"
         SHARE_REVOKED = "SHARE_REVOKED", "Share revoked"
         ACCESS_DENIED = "ACCESS_DENIED", "Access denied"
+        DOCUMENT_SHARED = "DOCUMENT_SHARED", "Document shared"
+        DOCUMENT_SHARE_REVOKED = "DOCUMENT_SHARE_REVOKED", "Document share revoked"
+        DOCUMENT_SHARE_PERMISSION_CHANGED = (
+            "DOCUMENT_SHARE_PERMISSION_CHANGED",
+            "Document share permission changed",
+        )
+        SHARED_DOCUMENT_VIEWED = "SHARED_DOCUMENT_VIEWED", "Shared document viewed"
+        SHARED_DOCUMENT_DOWNLOADED = "SHARED_DOCUMENT_DOWNLOADED", "Shared document downloaded"
+        SHARE_ACCESS_DENIED = "SHARE_ACCESS_DENIED", "Share access denied"
 
     id = models.BigAutoField(primary_key=True)
     event_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)

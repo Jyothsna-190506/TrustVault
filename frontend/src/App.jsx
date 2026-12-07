@@ -3,9 +3,10 @@ import Navbar from "./components/Navbar";
 import { GuestOnlyRoute, ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import LoginPage from "./pages/LoginPage";
+import MyDocumentsPage from "./pages/MyDocumentsPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/RegisterPage";
-import VaultHomePage from "./pages/VaultHomePage";
+import SharedWithMePage from "./pages/SharedWithMePage";
 
 function App() {
   return (
@@ -21,7 +22,9 @@ function App() {
               </Route>
 
               <Route element={<ProtectedRoute />}>
-                <Route path="/vault" element={<VaultHomePage />} />
+                <Route path="/vault" element={<MyDocumentsPage />} />
+                <Route path="/documents" element={<MyDocumentsPage />} />
+                <Route path="/shared-with-me" element={<SharedWithMePage />} />
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>
 

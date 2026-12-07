@@ -29,7 +29,10 @@ export default function Navbar() {
         {isAuthenticated && (
           <nav className="nav-links" aria-label="Main navigation">
             <NavLink to="/vault" className="nav-link">
-              Vault
+              My Documents
+            </NavLink>
+            <NavLink to="/shared-with-me" className="nav-link">
+              Shared With Me
             </NavLink>
             <NavLink to="/profile" className="nav-link">
               Profile
