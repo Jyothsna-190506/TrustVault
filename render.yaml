@@ -1,0 +1,47 @@
+# Render Blueprint for TrustVault Django Backend (Vercel Frontend + Render Backend + Supabase DB/Storage)
+services:
+  - type: web
+    name: trustvault-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL_REQUIRE
+        value: "True"
+      - key: DB_CONNECT_TIMEOUT
+        value: "5"
+      - key: DB_CONN_MAX_AGE
+        value: "60"
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: ""
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SESSION_COOKIE_AGE
+        value: "86400"
+      - key: LOGIN_THROTTLE_RATE
+        value: 5/minute
+      - key: DJANGO_LOG_LEVEL
+        value: INFO
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: trustvault-documents
+      - key: MAX_UPLOAD_SIZE_BYTES
+        value: "26214400"
