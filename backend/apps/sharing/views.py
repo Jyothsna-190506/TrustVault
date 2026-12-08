@@ -33,10 +33,10 @@ from .services import (
 User = get_user_model()
 
 
-def _require_owned_document(request, document_id) -> Document:
+def _require_owned_document(request, document_id, *, lock_document: bool = False) -> Document:
     """Return Document if request.user is owner; 403 if recipient, 404 otherwise."""
     try:
-        access = resolve_document_access(request.user, document_id)
+        access = resolve_document_access(request.user, document_id, lock_document=lock_document)
     except Http404:
         revoked_doc = has_revoked_share(request.user, document_id)
         if revoked_doc is not None:
@@ -78,29 +78,31 @@ class DocumentShareListCreateView(APIView):
         return Response(DocumentShareSerializer(shares, many=True).data, status=status.HTTP_200_OK)
 
     def post(self, request, document_id):
-        document = _require_owned_document(request, document_id)
-
         serializer = CreateShareSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         recipient_email = serializer.validated_data["recipient_email"]
         permission = serializer.validated_data["permission"]
 
-        recipient = User.objects.filter(email__iexact=recipient_email, is_active=True).first()
-        if recipient is None:
-            raise ValidationError(
-                {"recipient_email": ["No registered active user found with this email address."]}
-            )
-
-        if recipient.id == request.user.id:
-            raise ValidationError(
-                {"recipient_email": ["You cannot share a document with yourself."]}
-            )
-
         django_request = request._request
         try:
             with transaction.atomic():
-                locked_doc = Document.objects.select_for_update().get(id=document.id)
+                AuditLog.objects.acquire_chain_lock()
+                locked_doc = _require_owned_document(request, document_id, lock_document=True)
+
+                recipient = User.objects.filter(
+                    email__iexact=recipient_email, is_active=True
+                ).first()
+                if recipient is None:
+                    raise ValidationError(
+                        {"recipient_email": ["No registered active user found with this email address."]}
+                    )
+
+                if recipient.id == request.user.id:
+                    raise ValidationError(
+                        {"recipient_email": ["You cannot share a document with yourself."]}
+                    )
+
                 if DocumentShare.objects.filter(
                     document=locked_doc,
                     shared_with=recipient,
@@ -178,8 +180,9 @@ class DocumentShareDetailView(APIView):
 
         django_request = request._request
         with transaction.atomic():
+            AuditLog.objects.acquire_chain_lock()
             share = (
-                DocumentShare.objects.select_for_update()
+                DocumentShare.objects.select_for_update(of=("self",))
                 .select_related("document", "shared_with")
                 .get(id=owner_share.id)
             )
@@ -211,8 +214,9 @@ class DocumentShareDetailView(APIView):
         django_request = request._request
 
         with transaction.atomic():
+            AuditLog.objects.acquire_chain_lock()
             share = (
-                DocumentShare.objects.select_for_update()
+                DocumentShare.objects.select_for_update(of=("self",))
                 .select_related("document", "shared_with")
                 .get(id=owner_share.id)
             )

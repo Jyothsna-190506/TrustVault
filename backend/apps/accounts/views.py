@@ -43,6 +43,7 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
 
         with transaction.atomic():
+            AuditLog.objects.acquire_chain_lock()
             user = serializer.save()
             AuditLog.objects.record(
                 action=AuditLog.Action.USER_REGISTERED,
@@ -96,6 +97,7 @@ class LoginView(APIView):
             )
 
         with transaction.atomic():
+            AuditLog.objects.acquire_chain_lock()
             prior_session_key = django_request.session.session_key
             login(django_request, user)
             if prior_session_key and django_request.session.session_key == prior_session_key:
@@ -130,6 +132,7 @@ class LogoutView(APIView):
         actor = request.user
 
         with transaction.atomic():
+            AuditLog.objects.acquire_chain_lock()
             logout(django_request)
             AuditLog.objects.record(
                 action=AuditLog.Action.USER_LOGOUT,

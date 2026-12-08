@@ -39,30 +39,34 @@ class DocumentMetadataSerializer(serializers.ModelSerializer):
     def _access(self):
         return self.context.get("access")
 
+    def _is_caller_owner(self, obj: Document) -> bool:
+        access = self._access()
+        if access is not None:
+            return access.is_owner
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        return bool(user and user.is_authenticated and obj.owner_id == user.id)
+
     def get_can_preview_inline(self, obj: Document) -> bool:
         return obj.mime_type in INLINE_SAFE_MIME_TYPES
 
     def get_is_owner(self, obj: Document) -> bool:
-        access = self._access()
-        if access is not None:
-            return access.is_owner
-        return True
+        return self._is_caller_owner(obj)
 
     def get_permission(self, obj: Document) -> str:
         access = self._access()
         if access is not None:
             return "OWNER" if access.is_owner else access.share.permission
-        return "OWNER"
+        return "OWNER" if self._is_caller_owner(obj) else "NONE"
 
     def get_can_download(self, obj: Document) -> bool:
         access = self._access()
         if access is not None:
             return access.can_download
-        return True
+        return self._is_caller_owner(obj)
 
     def get_active_share_count(self, obj: Document) -> int | None:
-        access = self._access()
-        if access is not None and not access.is_owner:
+        if not self._is_caller_owner(obj):
             return None
         annotated = getattr(obj, "active_share_count", None)
         if annotated is not None:

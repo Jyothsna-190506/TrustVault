@@ -34,7 +34,7 @@ def resolve_document_access(user, document_id, *, lock_document: bool = False) -
     """
     qs = Document.objects.select_related("owner")
     if lock_document:
-        qs = qs.select_for_update()
+        qs = qs.select_for_update(of=("self",))
 
     try:
         document = qs.get(id=document_id)

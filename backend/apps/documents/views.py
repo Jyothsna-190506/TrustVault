@@ -94,6 +94,7 @@ class DocumentUploadView(APIView):
         django_request = request._request
         try:
             with transaction.atomic():
+                AuditLog.objects.acquire_chain_lock()
                 document = Document.objects.create(
                     owner=request.user,
                     title=title,
@@ -128,7 +129,7 @@ class DocumentUploadView(APIView):
             raise
 
         return Response(
-            DocumentMetadataSerializer(document).data,
+            DocumentMetadataSerializer(document, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -147,7 +148,7 @@ class DocumentListView(APIView):
         )
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(queryset, request, view=self)
-        serializer = DocumentMetadataSerializer(page, many=True)
+        serializer = DocumentMetadataSerializer(page, many=True, context={"request": request})
         return paginator.get_paginated_response(serializer.data)
 
 
@@ -187,6 +188,7 @@ class DocumentDetailView(APIView):
         django_request = request._request
         try:
             with transaction.atomic():
+                AuditLog.objects.acquire_chain_lock()
                 access = _resolve_with_revocation_audit(request, document_id, lock_document=True)
                 if not access.is_owner:
                     record_share_access_denied(

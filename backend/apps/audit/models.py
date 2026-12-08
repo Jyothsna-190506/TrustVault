@@ -4,11 +4,12 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
-from django.db import models, transaction
+from django.db import connections, models, transaction
 from django.utils import timezone
 
 
 GENESIS_HASH = "0" * 64
+AUDIT_CHAIN_LOCK_KEY = 72819465
 
 
 class AuditLogQuerySet(models.QuerySet):
@@ -27,6 +28,13 @@ class AuditLogManager(models.Manager):
     def get_queryset(self) -> AuditLogQuerySet:
         return AuditLogQuerySet(self.model, using=self._db)
 
+    def acquire_chain_lock(self) -> None:
+        """Acquire the transaction-scoped advisory lock before row locks to prevent deadlocks."""
+        conn = connections[self.db]
+        if conn.vendor == "postgresql":
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [AUDIT_CHAIN_LOCK_KEY])
+
     def record(
         self,
         *,
@@ -42,6 +50,7 @@ class AuditLogManager(models.Manager):
     ) -> "AuditLog":
         """Create a hash-chained audit entry atomically inside a database transaction."""
         with transaction.atomic():
+            self.acquire_chain_lock()
             latest = self.select_for_update().order_by("-id").first()
             previous_hash = latest.entry_hash if latest else GENESIS_HASH
             created_at = timezone.now()
@@ -213,6 +222,19 @@ class AuditLog(models.Model):
             previous_hash=self.previous_hash,
         )
         return self.entry_hash == expected
+
+    @classmethod
+    def verify_chain(cls) -> tuple[bool, int | None]:
+        """Verify hash-chain continuity and integrity across all audit entries.
+
+        Returns ``(True, None)`` if valid, or ``(False, offending_entry_id)``.
+        """
+        expected_prev = GENESIS_HASH
+        for entry in cls.objects.order_by("id").iterator():
+            if entry.previous_hash != expected_prev or not entry.verify_entry_hash():
+                return False, entry.id
+            expected_prev = entry.entry_hash
+        return True, None
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

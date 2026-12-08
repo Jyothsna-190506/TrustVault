@@ -49,8 +49,8 @@ export default function SharedWithMePage() {
       setPreviewDoc(doc);
       setPreviewBlob(response.data);
     } catch (err) {
-      if (err?.response?.status === 404) {
-        setError("Access denied or share revoked. Refreshing shared documents...");
+      if (err?.response?.status === 404 || err?.response?.status === 403) {
+        setError(extractApiError(err, "Access denied or share revoked. Refreshing shared documents..."));
         await loadShared(page);
       } else {
         setError(extractApiError(err, "Unable to open shared document."));
@@ -74,8 +74,8 @@ export default function SharedWithMePage() {
       link.remove();
       URL.revokeObjectURL(blobUrl);
     } catch (err) {
-      if (err?.response?.status === 404) {
-        setError("Access denied or share revoked. Refreshing shared documents...");
+      if (err?.response?.status === 404 || err?.response?.status === 403) {
+        setError(extractApiError(err, "Access denied or share revoked. Refreshing shared documents..."));
         await loadShared(page);
       } else {
         setError(extractApiError(err, "Unable to download shared document."));
