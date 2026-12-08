@@ -1,12 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   deleteDocument,
   fetchDocumentContent,
   listDocuments,
-  uploadDocument,
 } from "../api/documents";
 import DocumentPreviewModal from "../components/DocumentPreviewModal";
 import ShareDocumentModal from "../components/ShareDocumentModal";
+import UploadDocumentModal from "../components/UploadDocumentModal";
+import {
+  EmptyVaultIllustration,
+  FileTypeIcon,
+  SecurityLockBanner,
+} from "../components/VaultIllustrations";
 import {
   extractApiError,
   formatBytes,
@@ -14,26 +19,7 @@ import {
   formatMimeLabel,
 } from "../utils/formatters";
 
-const MAX_SIZE_BYTES = 25 * 1024 * 1024;
-const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg"];
-
-function validateFileClientSide(file) {
-  if (!file) return "Please choose a file to upload.";
-  if (file.size === 0) return "Empty files cannot be uploaded.";
-  if (file.size > MAX_SIZE_BYTES) {
-    return "File exceeds the 25 MB maximum upload limit.";
-  }
-  const lowerName = file.name.toLowerCase();
-  const hasAllowedExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
-  if (!hasAllowedExt) {
-    return "Unsupported file format. Allowed: PDF, DOCX, TXT, PNG, JPG, JPEG.";
-  }
-  return "";
-}
-
 export default function MyDocumentsPage() {
-  const fileInputRef = useRef(null);
-
   const [documents, setDocuments] = useState([]);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -41,16 +27,15 @@ export default function MyDocumentsPage() {
   const [hasPrev, setHasPrev] = useState(false);
   const [loadingList, setLoadingList] = useState(true);
 
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [title, setTitle] = useState("");
-  const [dragActive, setDragActive] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
+  const [viewMode, setViewMode] = useState("grid");
 
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [lockMessage, setLockMessage] = useState("");
 
   const [busyDocId, setBusyDocId] = useState(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState(null);
   const [previewBlob, setPreviewBlob] = useState(null);
   const [shareDoc, setShareDoc] = useState(null);
@@ -60,7 +45,7 @@ export default function MyDocumentsPage() {
   const loadDocuments = useCallback(async (targetPage = 1) => {
     setLoadingList(true);
     try {
-      const data = await listDocuments({ page: targetPage, pageSize: 10 });
+      const data = await listDocuments({ page: targetPage, pageSize: 12 });
       setDocuments(data.results || []);
       setCount(data.count || 0);
       setHasNext(Boolean(data.next));
@@ -77,77 +62,25 @@ export default function MyDocumentsPage() {
     loadDocuments(1);
   }, [loadDocuments]);
 
-  function handleFileSelection(file) {
-    setError("");
-    setSuccess("");
-    if (!file) {
-      setSelectedFile(null);
-      return;
-    }
-    const validationError = validateFileClientSide(file);
-    if (validationError) {
-      setSelectedFile(null);
-      setError(validationError);
-      return;
-    }
-    setSelectedFile(file);
-    if (!title.trim()) {
-      setTitle(file.name);
-    }
-  }
+  const filteredDocuments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? documents.filter(
+          (doc) =>
+            doc.title.toLowerCase().includes(q) ||
+            doc.original_filename.toLowerCase().includes(q)
+        )
+      : [...documents];
 
-  function handleDragOver(event) {
-    event.preventDefault();
-    setDragActive(true);
-  }
+    filtered.sort((a, b) => {
+      if (sortBy === "oldest") return new Date(a.created_at) - new Date(b.created_at);
+      if (sortBy === "name") return a.title.localeCompare(b.title);
+      if (sortBy === "size") return b.file_size - a.file_size;
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
 
-  function handleDragLeave(event) {
-    event.preventDefault();
-    setDragActive(false);
-  }
-
-  function handleDrop(event) {
-    event.preventDefault();
-    setDragActive(false);
-    const droppedFile = event.dataTransfer?.files?.[0];
-    if (droppedFile) {
-      handleFileSelection(droppedFile);
-    }
-  }
-
-  async function handleUploadSubmit(event) {
-    event.preventDefault();
-    setError("");
-    setSuccess("");
-
-    const validationError = validateFileClientSide(selectedFile);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-
-    setUploading(true);
-    setUploadProgress(0);
-    try {
-      const created = await uploadDocument({
-        file: selectedFile,
-        title,
-        onProgress: setUploadProgress,
-      });
-      setSuccess(`"${created.title}" uploaded securely to your private vault.`);
-      setSelectedFile(null);
-      setTitle("");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      await loadDocuments(1);
-    } catch (err) {
-      setError(extractApiError(err, "Upload failed. Please check the file and try again."));
-    } finally {
-      setUploading(false);
-      setUploadProgress(0);
-    }
-  }
+    return filtered;
+  }, [documents, searchQuery, sortBy]);
 
   async function handleView(doc) {
     setError("");
@@ -187,12 +120,12 @@ export default function MyDocumentsPage() {
     if (!confirmDeleteDoc) return;
     setDeleting(true);
     setError("");
-    setSuccess("");
+    setLockMessage("");
     try {
       await deleteDocument(confirmDeleteDoc.id);
       const deletedTitle = confirmDeleteDoc.title;
       setConfirmDeleteDoc(null);
-      setSuccess(`"${deletedTitle}" was permanently deleted.`);
+      setLockMessage(`"${deletedTitle}" was permanently removed from private storage.`);
       const nextPage = documents.length === 1 && page > 1 ? page - 1 : page;
       await loadDocuments(nextPage);
     } catch (err) {
@@ -204,213 +137,279 @@ export default function MyDocumentsPage() {
   }
 
   return (
-    <div className="vault-layout">
-      <section className="status-card">
-        <div className="section-header">
+    <div className="page-shell">
+      <section className="cream-panel">
+        <div className="library-header">
           <div>
-            <h1>My Documents</h1>
+            <span className="pill-badge badge-cream">Private Document Library</span>
+            <h1 style={{ marginTop: "0.65rem" }}>
+              My <em className="accent-italic">Documents</em>
+            </h1>
             <p className="muted-text">
-              Upload, inspect, download, and manage private files stored in your encrypted vault.
+              Upload, inspect, share, and manage private files stored in your encrypted vault.
             </p>
           </div>
-          <span className="count-badge">{count} {count === 1 ? "document" : "documents"}</span>
+          <div className="header-right-actions">
+            <span className="pill-badge badge-plum">
+              {count} {count === 1 ? "document" : "documents"}
+            </span>
+            <button type="button" className="btn btn-primary" onClick={() => setUploadOpen(true)}>
+              + Upload Document
+            </button>
+          </div>
         </div>
 
-        {success && <div className="alert alert-success">{success}</div>}
+        <SecurityLockBanner message={lockMessage} />
         {error && (
           <div className="alert alert-error" role="alert">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleUploadSubmit} className="upload-panel">
-          <div
-            className={`dropzone ${dragActive ? "dropzone-active" : ""}`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => !uploading && fileInputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if ((e.key === "Enter" || e.key === " ") && !uploading) {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-          >
+        <div className="library-toolbar">
+          <div className="toolbar-controls">
             <input
-              ref={fileInputRef}
-              type="file"
-              className="sr-only"
-              accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
-              onChange={(e) => handleFileSelection(e.target.files?.[0] || null)}
-              disabled={uploading}
+              type="search"
+              className="toolbar-input toolbar-search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search documents..."
+              aria-label="Search owned documents"
             />
-            {selectedFile ? (
-              <div className="dropzone-selected">
-                <strong>{selectedFile.name}</strong>
-                <span className="muted-text small-text">
-                  {formatBytes(selectedFile.size)} — Click or drop another file to replace
-                </span>
-              </div>
-            ) : (
-              <div>
-                <strong>Drag and drop a document here, or click to browse</strong>
-                <p className="muted-text small-text">
-                  Supported formats: PDF, DOCX, TXT, PNG, JPG/JPEG (max 25 MB)
-                </p>
-              </div>
-            )}
+            <select
+              className="toolbar-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort documents"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="size">Largest file</option>
+            </select>
           </div>
 
-          <div className="upload-controls">
-            <div className="form-field upload-title-field">
-              <label htmlFor="document-title">Document title (optional)</label>
-              <input
-                id="document-title"
-                type="text"
-                maxLength={255}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Defaults to sanitized filename"
-                disabled={uploading}
-              />
-            </div>
-
+          <div className="view-toggle" role="group" aria-label="View layout">
             <button
-              type="submit"
-              className="btn btn-primary upload-submit-btn"
-              disabled={uploading || !selectedFile}
+              type="button"
+              className={`view-toggle-btn ${viewMode === "grid" ? "active" : ""}`}
+              onClick={() => setViewMode("grid")}
             >
-              {uploading ? `Uploading (${uploadProgress}%)` : "Upload Document"}
+              Grid
+            </button>
+            <button
+              type="button"
+              className={`view-toggle-btn ${viewMode === "list" ? "active" : ""}`}
+              onClick={() => setViewMode("list")}
+            >
+              List
             </button>
           </div>
-
-          {uploading && (
-            <div className="progress-track" aria-label="Upload progress">
-              <div className="progress-fill" style={{ width: `${uploadProgress}%` }} />
-            </div>
-          )}
-        </form>
-      </section>
-
-      <section className="status-card">
-        <h2 className="subsection-title">Stored Documents</h2>
+        </div>
 
         {loadingList ? (
-          <p className="muted-text">Loading your documents...</p>
-        ) : documents.length === 0 ? (
+          <p className="muted-text" style={{ marginTop: "1.5rem" }}>Loading your documents...</p>
+        ) : filteredDocuments.length === 0 ? (
           <div className="empty-vault">
-            <h3>Your vault is empty</h3>
-            <p className="muted-text">
-              Upload your first private document above. All files remain private and access is strictly verified server-side.
+            <EmptyVaultIllustration />
+            <h3>{documents.length === 0 ? "Your vault is empty" : "No matching documents"}</h3>
+            <p className="muted-text" style={{ maxWidth: 420, margin: "0 auto 1.25rem" }}>
+              {documents.length === 0
+                ? "Upload your first private PDF, DOCX, TXT, PNG, or JPEG file. All access is verified server-side."
+                : "Try clearing your search filter to see all uploaded documents."}
             </p>
+            {documents.length === 0 && (
+              <button type="button" className="btn btn-primary" onClick={() => setUploadOpen(true)}>
+                Upload First Document
+              </button>
+            )}
+          </div>
+        ) : viewMode === "grid" ? (
+          <div className="doc-cards-grid">
+            {filteredDocuments.map((doc) => {
+              const isBusy = busyDocId === doc.id;
+              return (
+                <article key={doc.id} className="doc-card">
+                  <div>
+                    <div className="doc-card-top">
+                      <FileTypeIcon mimeType={doc.mime_type} />
+                      <span className="pill-badge badge-cream">
+                        {doc.active_share_count ? `Shared (${doc.active_share_count})` : "Private"}
+                      </span>
+                    </div>
+                    <h3 style={{ margin: "0.85rem 0 0.25rem", fontSize: "1.15rem", wordBreak: "break-word" }}>
+                      {doc.title}
+                    </h3>
+                    <p className="muted-text small-text" style={{ wordBreak: "break-word" }}>
+                      {doc.original_filename}
+                    </p>
+                    <div className="doc-card-meta" style={{ marginTop: "0.75rem" }}>
+                      <span>{formatMimeLabel(doc.mime_type)}</span>
+                      <span>{formatBytes(doc.file_size)}</span>
+                      <span>{formatDate(doc.created_at)}</span>
+                    </div>
+                  </div>
+
+                  <div className="doc-card-actions">
+                    {doc.can_preview_inline && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => handleView(doc)}
+                        disabled={isBusy}
+                      >
+                        {isBusy ? "Loading..." : "View"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-plum btn-sm"
+                      onClick={() => setShareDoc(doc)}
+                      disabled={isBusy}
+                    >
+                      Share
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => handleDownload(doc)}
+                      disabled={isBusy}
+                    >
+                      Download
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() => setConfirmDeleteDoc(doc)}
+                      disabled={isBusy}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
-          <>
-            <div className="table-responsive">
-              <table className="doc-table">
-                <thead>
-                  <tr>
-                    <th>Document</th>
-                    <th>Type</th>
-                    <th>Size</th>
-                    <th>Uploaded</th>
-                    <th>SHA-256</th>
-                    <th className="actions-col">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {documents.map((doc) => {
-                    const isBusy = busyDocId === doc.id;
-                    return (
-                      <tr key={doc.id}>
-                        <td>
-                          <div className="doc-name-cell">
-                            <strong>{doc.title}</strong>
+          <div className="table-responsive">
+            <table className="doc-table">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Type</th>
+                  <th>Size</th>
+                  <th>Sharing</th>
+                  <th>Uploaded</th>
+                  <th>SHA-256</th>
+                  <th className="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredDocuments.map((doc) => {
+                  const isBusy = busyDocId === doc.id;
+                  return (
+                    <tr key={doc.id}>
+                      <td>
+                        <div className="doc-name-cell">
+                          <FileTypeIcon mimeType={doc.mime_type} />
+                          <div>
+                            <strong style={{ display: "block" }}>{doc.title}</strong>
                             <span className="muted-text small-text">{doc.original_filename}</span>
                           </div>
-                        </td>
-                        <td>
-                          <span className="type-badge">{formatMimeLabel(doc.mime_type)}</span>
-                        </td>
-                        <td>{formatBytes(doc.file_size)}</td>
-                        <td className="small-text">{formatDate(doc.created_at)}</td>
-                        <td>
-                          <code className="hash-preview" title={doc.sha256_hash}>
-                            {doc.sha256_hash.slice(0, 12)}...
-                          </code>
-                        </td>
-                        <td className="actions-col">
-                          <div className="doc-actions">
-                            {doc.can_preview_inline && (
-                              <button
-                                type="button"
-                                className="btn btn-secondary btn-sm"
-                                onClick={() => handleView(doc)}
-                                disabled={isBusy}
-                              >
-                                {isBusy ? "Loading..." : "View"}
-                              </button>
-                            )}
+                        </div>
+                      </td>
+                      <td>
+                        <span className="pill-badge badge-cream">{formatMimeLabel(doc.mime_type)}</span>
+                      </td>
+                      <td>{formatBytes(doc.file_size)}</td>
+                      <td>
+                        <span className="pill-badge badge-cream">
+                          {doc.active_share_count ? `Shared (${doc.active_share_count})` : "Private"}
+                        </span>
+                      </td>
+                      <td className="small-text">{formatDate(doc.created_at)}</td>
+                      <td>
+                        <code className="hash-preview" title={doc.sha256_hash}>
+                          {doc.sha256_hash.slice(0, 12)}...
+                        </code>
+                      </td>
+                      <td className="actions-col">
+                        <div className="doc-actions">
+                          {doc.can_preview_inline && (
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
-                              onClick={() => setShareDoc(doc)}
+                              onClick={() => handleView(doc)}
                               disabled={isBusy}
                             >
-                              {doc.active_share_count ? `Share (${doc.active_share_count})` : "Share"}
+                              {isBusy ? "Loading..." : "View"}
                             </button>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleDownload(doc)}
-                              disabled={isBusy}
-                            >
-                              Download
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
-                              onClick={() => setConfirmDeleteDoc(doc)}
-                              disabled={isBusy}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-plum btn-sm"
+                            onClick={() => setShareDoc(doc)}
+                            disabled={isBusy}
+                          >
+                            Share
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleDownload(doc)}
+                            disabled={isBusy}
+                          >
+                            Download
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={() => setConfirmDeleteDoc(doc)}
+                            disabled={isBusy}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-            {(hasPrev || hasNext) && (
-              <div className="pagination-bar">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => loadDocuments(page - 1)}
-                  disabled={!hasPrev || loadingList}
-                >
-                  Previous
-                </button>
-                <span className="muted-text small-text">Page {page}</span>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => loadDocuments(page + 1)}
-                  disabled={!hasNext || loadingList}
-                >
-                  Next
-                </button>
-              </div>
-            )}
-          </>
+        {(hasPrev || hasNext) && (
+          <div className="pagination-bar">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => loadDocuments(page - 1)}
+              disabled={!hasPrev || loadingList}
+            >
+              Previous
+            </button>
+            <span className="muted-text small-text">Page {page}</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => loadDocuments(page + 1)}
+              disabled={!hasNext || loadingList}
+            >
+              Next
+            </button>
+          </div>
         )}
       </section>
+
+      <UploadDocumentModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onUploaded={(created) => {
+          setLockMessage(`"${created.title}" encrypted and added to your vault.`);
+          loadDocuments(1);
+        }}
+      />
 
       <DocumentPreviewModal
         doc={previewDoc}
@@ -435,9 +434,9 @@ export default function MyDocumentsPage() {
             <h2 id="delete-title" className="modal-title">
               Delete Document
             </h2>
-            <p className="muted-text">
+            <p className="muted-text" style={{ marginTop: "0.5rem" }}>
               Are you sure you want to permanently delete <strong>{confirmDeleteDoc.title}</strong>?
-              This action removes the file from private storage and cannot be undone.
+              This removes the object from private storage and revokes all active shares.
             </p>
             <div className="modal-actions modal-actions-end">
               <button

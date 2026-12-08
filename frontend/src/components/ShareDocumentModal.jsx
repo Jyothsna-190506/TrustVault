@@ -6,6 +6,7 @@ import {
   updateSharePermission,
 } from "../api/sharing";
 import { extractApiError, formatDate } from "../utils/formatters";
+import { SecurityLockBanner } from "./VaultIllustrations";
 
 export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
   const [shares, setShares] = useState([]);
@@ -15,7 +16,7 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
   const [submitting, setSubmitting] = useState(false);
   const [busyShareId, setBusyShareId] = useState(null);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [lockMessage, setLockMessage] = useState("");
 
   const loadShares = useCallback(async () => {
     if (!doc) return;
@@ -31,6 +32,8 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
   }, [doc]);
 
   useEffect(() => {
+    setLockMessage("");
+    setError("");
     loadShares();
   }, [loadShares]);
 
@@ -41,7 +44,7 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
   async function handleShareSubmit(event) {
     event.preventDefault();
     setError("");
-    setSuccess("");
+    setLockMessage("");
     if (!recipientEmail.trim()) {
       setError("Please enter a registered user's email address.");
       return;
@@ -55,7 +58,7 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
       });
       setRecipientEmail("");
       setPermission("VIEW");
-      setSuccess(`Shared with ${created.recipient_email} (${created.permission}).`);
+      setLockMessage(`Access granted to ${created.recipient_email} (${created.permission}).`);
       await loadShares();
       onSharesChanged?.();
     } catch (err) {
@@ -67,12 +70,12 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
 
   async function handlePermissionChange(shareId, nextPermission) {
     setError("");
-    setSuccess("");
+    setLockMessage("");
     setBusyShareId(shareId);
     try {
       const updated = await updateSharePermission(shareId, nextPermission);
       setShares((prev) => prev.map((item) => (item.id === shareId ? updated : item)));
-      setSuccess(`Updated permission for ${updated.recipient_email} to ${updated.permission}.`);
+      setLockMessage(`Permission updated for ${updated.recipient_email} → ${updated.permission}.`);
     } catch (err) {
       setError(extractApiError(err, "Unable to update permission."));
     } finally {
@@ -82,12 +85,12 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
 
   async function handleRevoke(share) {
     setError("");
-    setSuccess("");
+    setLockMessage("");
     setBusyShareId(share.id);
     try {
       await revokeShare(share.id);
       setShares((prev) => prev.filter((item) => item.id !== share.id));
-      setSuccess(`Access immediately revoked for ${share.recipient_email}.`);
+      setLockMessage(`Access immediately revoked for ${share.recipient_email}.`);
       onSharesChanged?.();
     } catch (err) {
       setError(extractApiError(err, "Unable to revoke share."));
@@ -113,7 +116,7 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
           </button>
         </div>
 
-        {success && <div className="alert alert-success">{success}</div>}
+        <SecurityLockBanner message={lockMessage} />
         {error && (
           <div className="alert alert-error" role="alert">
             {error}
@@ -147,8 +150,8 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
             </select>
           </div>
 
-          <button type="submit" className="btn btn-primary share-submit-btn" disabled={submitting}>
-            {submitting ? "Sharing..." : "Share"}
+          <button type="submit" className="btn btn-primary btn-sm" style={{ height: 42 }} disabled={submitting}>
+            {submitting ? "Sharing..." : "Grant Access"}
           </button>
         </form>
 
@@ -175,6 +178,13 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
                     </div>
 
                     <div className="share-item-controls">
+                      <span
+                        className={`perm-badge ${
+                          share.permission === "DOWNLOAD" ? "perm-download" : "perm-view"
+                        }`}
+                      >
+                        {share.permission}
+                      </span>
                       <select
                         aria-label={`Permission for ${share.recipient_email}`}
                         value={share.permission}

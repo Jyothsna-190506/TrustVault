@@ -7,8 +7,10 @@ export function ProtectedRoute() {
 
   if (loading) {
     return (
-      <div className="status-card">
-        <p className="muted-text">Verifying session...</p>
+      <div className="page-shell">
+        <div className="cream-panel">
+          <p className="muted-text">Verifying server-side session...</p>
+        </div>
       </div>
     );
   }
@@ -25,14 +27,16 @@ export function GuestOnlyRoute() {
 
   if (loading) {
     return (
-      <div className="status-card">
-        <p className="muted-text">Loading...</p>
+      <div className="page-shell">
+        <div className="cream-panel">
+          <p className="muted-text">Loading...</p>
+        </div>
       </div>
     );
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/vault" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;

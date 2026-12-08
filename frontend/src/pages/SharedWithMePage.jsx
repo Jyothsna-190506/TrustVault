@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchDocumentContent } from "../api/documents";
 import { listSharedWithMe } from "../api/sharing";
 import DocumentPreviewModal from "../components/DocumentPreviewModal";
+import { EmptyVaultIllustration, FileTypeIcon } from "../components/VaultIllustrations";
 import {
   extractApiError,
   formatBytes,
@@ -86,17 +87,22 @@ export default function SharedWithMePage() {
   }
 
   return (
-    <div className="vault-layout">
-      <section className="status-card">
-        <div className="section-header">
+    <div className="page-shell">
+      <section className="cream-panel">
+        <div className="library-header">
           <div>
-            <h1>Shared With Me</h1>
+            <span className="pill-badge badge-cream">Authorized Recipient Access</span>
+            <h1 style={{ marginTop: "0.65rem" }}>
+              Shared <em className="accent-italic">With Me</em>
+            </h1>
             <p className="muted-text">
               Documents shared with your account. Permissions are verified server-side on every request.
             </p>
           </div>
           <div className="header-right-actions">
-            <span className="count-badge">{count} {count === 1 ? "document" : "documents"}</span>
+            <span className="pill-badge badge-plum">
+              {count} {count === 1 ? "document" : "documents"}
+            </span>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -115,12 +121,13 @@ export default function SharedWithMePage() {
         )}
 
         {loading ? (
-          <p className="muted-text">Loading shared documents...</p>
+          <p className="muted-text" style={{ marginTop: "1.5rem" }}>Loading shared documents...</p>
         ) : items.length === 0 ? (
           <div className="empty-vault">
+            <EmptyVaultIllustration />
             <h3>No documents shared with you</h3>
-            <p className="muted-text">
-              When another user shares a document with your email address, it will appear here.
+            <p className="muted-text" style={{ maxWidth: 420, margin: "0 auto" }}>
+              When another TrustVault owner shares a document with your email address, it appears here with your granted permission.
             </p>
           </div>
         ) : (
@@ -130,11 +137,11 @@ export default function SharedWithMePage() {
                 <thead>
                   <tr>
                     <th>Document</th>
-                    <th>Shared By</th>
+                    <th>Owner</th>
                     <th>Type</th>
                     <th>Size</th>
                     <th>Permission</th>
-                    <th>Shared</th>
+                    <th>Date Shared</th>
                     <th className="actions-col">Actions</th>
                   </tr>
                 </thead>
@@ -145,18 +152,21 @@ export default function SharedWithMePage() {
                       <tr key={doc.share_id}>
                         <td>
                           <div className="doc-name-cell">
-                            <strong>{doc.title}</strong>
-                            <span className="muted-text small-text">{doc.original_filename}</span>
+                            <FileTypeIcon mimeType={doc.mime_type} />
+                            <div>
+                              <strong style={{ display: "block" }}>{doc.title}</strong>
+                              <span className="muted-text small-text">{doc.original_filename}</span>
+                            </div>
                           </div>
                         </td>
                         <td>
-                          <div className="doc-name-cell">
-                            <span>{doc.shared_by_name}</span>
+                          <div>
+                            <strong style={{ display: "block", fontSize: "0.9rem" }}>{doc.shared_by_name}</strong>
                             <span className="muted-text small-text">{doc.shared_by_email}</span>
                           </div>
                         </td>
                         <td>
-                          <span className="type-badge">{formatMimeLabel(doc.mime_type)}</span>
+                          <span className="pill-badge badge-cream">{formatMimeLabel(doc.mime_type)}</span>
                         </td>
                         <td>{formatBytes(doc.file_size)}</td>
                         <td>
@@ -182,7 +192,9 @@ export default function SharedWithMePage() {
                               </button>
                             ) : (
                               !doc.can_download && (
-                                <span className="muted-text small-text">View unavailable</span>
+                                <span className="perm-badge perm-unavailable">
+                                  Preview unavailable
+                                </span>
                               )
                             )}
                             {doc.can_download && (

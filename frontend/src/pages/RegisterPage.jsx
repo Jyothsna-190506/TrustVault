@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatedVaultIllustration } from "../components/VaultIllustrations";
 import { useAuth } from "../context/AuthContext";
 
 function parseFieldErrors(data) {
@@ -33,6 +34,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [generalError, setGeneralError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -70,90 +73,130 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="auth-container">
-      <div className="status-card">
-        <h1>Create your TrustVault account</h1>
-        <p className="muted-text">
-          Use a strong password of at least 10 characters.
-        </p>
-
-        {generalError && (
-          <div className="alert alert-error" role="alert">
-            {generalError}
+    <section className="auth-split-shell">
+      <div className="auth-split-card">
+        <div className="auth-plum-side sunset-gradient-canvas">
+          <div>
+            <span className="pill-badge badge-plum">Private Document Vault</span>
+            <h2 style={{ marginTop: "1rem" }}>
+              Own every document you <em className="accent-italic" style={{ color: "var(--caramel)" }}>share</em>.
+            </h2>
+            <p className="plum-muted">
+              Create your TrustVault account to upload private documents, enforce VIEW or DOWNLOAD permissions, and revoke access instantly.
+            </p>
+            <ul className="auth-highlights">
+              <li>PBKDF2 password hashing &amp; validator enforcement</li>
+              <li>Private Supabase storage with zero public links</li>
+              <li>Append-only SHA-256 hash-chained audit logs</li>
+            </ul>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="form-stack" noValidate>
-          <div className="form-field">
-            <label htmlFor="register-name">Full name</label>
-            <input
-              id="register-name"
-              type="text"
-              name="full_name"
-              autoComplete="name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Jane Doe"
-              required
-            />
-            {fieldErrors.full_name && <span className="field-error">{fieldErrors.full_name}</span>}
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <AnimatedVaultIllustration compact />
           </div>
+        </div>
 
-          <div className="form-field">
-            <label htmlFor="register-email">Email address</label>
-            <input
-              id="register-email"
-              type="email"
-              name="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="jane@company.com"
-              required
-            />
-            {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
-          </div>
+        <div className="auth-form-side">
+          <h1>Create account</h1>
+          <p className="muted-text">Use a strong password of at least 10 characters.</p>
 
-          <div className="form-field">
-            <label htmlFor="register-password">Password</label>
-            <input
-              id="register-password"
-              type="password"
-              name="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 10 characters"
-              required
-            />
-            {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
-          </div>
+          {generalError && (
+            <div className="alert alert-error" role="alert">
+              {generalError}
+            </div>
+          )}
 
-          <div className="form-field">
-            <label htmlFor="register-password-confirm">Confirm password</label>
-            <input
-              id="register-password-confirm"
-              type="password"
-              name="password_confirm"
-              autoComplete="new-password"
-              value={passwordConfirm}
-              onChange={(e) => setPasswordConfirm(e.target.value)}
-              placeholder="Re-enter your password"
-              required
-            />
-            {fieldErrors.password_confirm && (
-              <span className="field-error">{fieldErrors.password_confirm}</span>
-            )}
-          </div>
+          <form onSubmit={handleSubmit} className="form-stack" noValidate>
+            <div className="form-field">
+              <label htmlFor="register-name">Full name</label>
+              <input
+                id="register-name"
+                type="text"
+                name="full_name"
+                autoComplete="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Jane Doe"
+                required
+              />
+              {fieldErrors.full_name && <span className="field-error">{fieldErrors.full_name}</span>}
+            </div>
 
-          <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
-            {submitting ? "Creating account..." : "Create account"}
-          </button>
-        </form>
+            <div className="form-field">
+              <label htmlFor="register-email">Email address</label>
+              <input
+                id="register-email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="jane@company.com"
+                required
+              />
+              {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
+            </div>
 
-        <p className="form-footer">
-          Already registered? <Link to="/login">Sign in</Link>
-        </p>
+            <div className="form-field">
+              <label htmlFor="register-password">Password</label>
+              <div className="input-wrapper">
+                <input
+                  id="register-password"
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 10 characters"
+                  required
+                />
+                <button
+                  type="button"
+                  className="pw-toggle-btn"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="register-password-confirm">Confirm password</label>
+              <div className="input-wrapper">
+                <input
+                  id="register-password-confirm"
+                  type={showConfirm ? "text" : "password"}
+                  name="password_confirm"
+                  autoComplete="new-password"
+                  value={passwordConfirm}
+                  onChange={(e) => setPasswordConfirm(e.target.value)}
+                  placeholder="Re-enter your password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="pw-toggle-btn"
+                  onClick={() => setShowConfirm((prev) => !prev)}
+                  aria-label={showConfirm ? "Hide confirmation password" : "Show confirmation password"}
+                >
+                  {showConfirm ? "Hide" : "Show"}
+                </button>
+              </div>
+              {fieldErrors.password_confirm && (
+                <span className="field-error">{fieldErrors.password_confirm}</span>
+              )}
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+              {submitting ? "Creating account..." : "Create TrustVault Account"}
+            </button>
+          </form>
+
+          <p className="form-footer">
+            Already registered? <Link to="/login">Sign in</Link>
+          </p>
+        </div>
       </div>
     </section>
   );
