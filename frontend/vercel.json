@@ -22,7 +22,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://REPLACE_WITH_RENDER_BACKEND_DOMAIN.onrender.com/api/:path*"
+      "destination": "https://trustvault-api-wj3u.onrender.com/api/:path*"
     },
     {
       "source": "/((?!api/|assets/|favicon\\.ico|robots\\.txt).*)",
