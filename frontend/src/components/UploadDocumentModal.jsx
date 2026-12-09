@@ -109,7 +109,7 @@ export default function UploadDocumentModal({ open, onClose, onUploaded }) {
         <div className="modal-header">
           <div>
             <h2 id="upload-modal-title" className="modal-title">
-              Upload to Private Vault
+              Upload to Vaultora
             </h2>
             <span className="muted-text small-text">
               Files are SHA-256 verified and stored in private Supabase Storage.
@@ -122,7 +122,7 @@ export default function UploadDocumentModal({ open, onClose, onUploaded }) {
 
         {uploadedDoc && (
           <SecurityLockBanner
-            message={`"${uploadedDoc.title}" encrypted and locked in your private vault.`}
+            message={`"${uploadedDoc.title}" validated and locked in your private Vaultora vault.`}
           />
         )}
 

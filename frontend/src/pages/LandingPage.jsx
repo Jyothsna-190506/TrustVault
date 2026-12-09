@@ -40,7 +40,7 @@ export default function LandingPage() {
         <div className="hero-grid">
           <div>
             <span className="hero-eyebrow">
-              Private Server-Verified Document Sharing
+              Vaultora — Secure Document Access &amp; Governance
             </span>
             <h1 className="hero-title">
               Your Documents.
@@ -127,7 +127,7 @@ export default function LandingPage() {
                 </span>
                 <h3>2. Controlled Sharing</h3>
                 <p className="muted-text small-text">
-                  Share strictly with registered TrustVault users by email. Only document owners can create, edit, or revoke shares.
+                  Share strictly with registered Vaultora users by email. Only document owners can create, edit, or revoke shares.
                 </p>
               </article>
             </ScrollReveal>
@@ -181,7 +181,7 @@ export default function LandingPage() {
         <section className="transfer-plum-block">
           <div className="editorial-section-head">
             <div>
-              <span className="pill-badge badge-plum">How TrustVault Protects Every Byte</span>
+              <span className="pill-badge badge-plum">How Vaultora Protects Every Byte</span>
               <h2 style={{ marginTop: "0.75rem", color: "var(--text-ivory)" }}>
                 Backend-mediated delivery from <em className="accent-italic" style={{ color: "var(--caramel)" }}>owner to recipient</em>
               </h2>
@@ -200,7 +200,7 @@ export default function LandingPage() {
           <div>
             <h2>Ready to lock down your sensitive files?</h2>
             <p className="muted-text">
-              Create your TrustVault account in seconds with server-side session security.
+              Create your Vaultora account in seconds with server-side session security.
             </p>
           </div>
           <div className="hero-actions">

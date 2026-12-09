@@ -91,7 +91,7 @@ export default function SharedWithMePage() {
       <section className="cream-panel">
         <div className="library-header">
           <div>
-            <span className="pill-badge badge-cream">Authorized Recipient Access</span>
+            <span className="pill-badge badge-cream">Vaultora • Authorized Recipient Access</span>
             <h1 style={{ marginTop: "0.65rem" }}>
               Shared <em className="accent-italic">With Me</em>
             </h1>
@@ -127,7 +127,7 @@ export default function SharedWithMePage() {
             <EmptyVaultIllustration />
             <h3>No documents shared with you</h3>
             <p className="muted-text" style={{ maxWidth: 420, margin: "0 auto" }}>
-              When another TrustVault owner shares a document with your email address, it appears here with your granted permission.
+              When another Vaultora owner shares a document with your email address, it appears here with your granted permission.
             </p>
           </div>
         ) : (

@@ -141,7 +141,7 @@ export default function MyDocumentsPage() {
       <section className="cream-panel">
         <div className="library-header">
           <div>
-            <span className="pill-badge badge-cream">Private Document Library</span>
+            <span className="pill-badge badge-cream">Vaultora • Private Document Library</span>
             <h1 style={{ marginTop: "0.65rem" }}>
               My <em className="accent-italic">Documents</em>
             </h1>
@@ -406,7 +406,7 @@ export default function MyDocumentsPage() {
         open={uploadOpen}
         onClose={() => setUploadOpen(false)}
         onUploaded={(created) => {
-          setLockMessage(`"${created.title}" encrypted and added to your vault.`);
+          setLockMessage(`"${created.title}" validated and secured in your Vaultora vault.`);
           loadDocuments(1);
         }}
       />

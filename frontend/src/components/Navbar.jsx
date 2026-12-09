@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { TrustVaultLogoMark } from "./VaultIllustrations";
+import { VaultoraLogoMark } from "./VaultIllustrations";
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -42,8 +42,8 @@ export default function Navbar() {
       <div className="topbar-inner">
         <div className="topbar-left">
           <Link to="/" className="brand">
-            <TrustVaultLogoMark size={34} />
-            <span>TrustVault</span>
+            <VaultoraLogoMark size={34} />
+            <span>Vaultora</span>
           </Link>
 
           <nav className="nav-links desktop-nav" aria-label="Primary navigation">

@@ -77,12 +77,12 @@ export default function RegisterPage() {
       <div className="auth-split-card">
         <div className="auth-plum-side sunset-gradient-canvas">
           <div>
-            <span className="pill-badge badge-plum">Private Document Vault</span>
+            <span className="pill-badge badge-plum">Vaultora • Secure Document Access &amp; Governance</span>
             <h2 style={{ marginTop: "1rem" }}>
               Own every document you <em className="accent-italic" style={{ color: "var(--caramel)" }}>share</em>.
             </h2>
             <p className="plum-muted">
-              Create your TrustVault account to upload private documents, enforce VIEW or DOWNLOAD permissions, and revoke access instantly.
+              Create your Vaultora account to upload private documents, enforce VIEW or DOWNLOAD permissions, and revoke access instantly.
             </p>
             <ul className="auth-highlights">
               <li>PBKDF2 password hashing &amp; validator enforcement</li>
@@ -96,7 +96,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="auth-form-side">
-          <h1>Create account</h1>
+          <h1>Create Vaultora account</h1>
           <p className="muted-text">Use a strong password of at least 10 characters.</p>
 
           {generalError && (
@@ -189,7 +189,7 @@ export default function RegisterPage() {
             </div>
 
             <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
-              {submitting ? "Creating account..." : "Create TrustVault Account"}
+              {submitting ? "Creating account..." : "Create Vaultora Account"}
             </button>
           </form>
 

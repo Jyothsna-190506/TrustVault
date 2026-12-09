@@ -108,7 +108,7 @@ export default function ShareDocumentModal({ doc, onClose, onSharesChanged }) {
               Share &ldquo;{doc.title}&rdquo;
             </h2>
             <span className="muted-text small-text">
-              Grant VIEW or DOWNLOAD access to registered TrustVault users.
+              Grant VIEW or DOWNLOAD access to registered Vaultora users.
             </span>
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>

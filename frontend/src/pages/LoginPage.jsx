@@ -48,7 +48,7 @@ export default function LoginPage() {
       <div className="auth-split-card">
         <div className="auth-plum-side sunset-gradient-canvas">
           <div>
-            <span className="pill-badge badge-plum">Session-Secured Vault</span>
+            <span className="pill-badge badge-plum">Vaultora • Secure Document Access &amp; Governance</span>
             <h2 style={{ marginTop: "1rem" }}>
               Welcome back to your <em className="accent-italic" style={{ color: "var(--caramel)" }}>private</em> vault.
             </h2>
@@ -67,7 +67,7 @@ export default function LoginPage() {
         </div>
 
         <div className="auth-form-side">
-          <h1>Sign in</h1>
+          <h1>Sign in to Vaultora</h1>
           <p className="muted-text">Enter your registered email and password to continue.</p>
 
           {infoMessage && <div className="alert alert-success">{infoMessage}</div>}
@@ -128,7 +128,7 @@ export default function LoginPage() {
             </div>
 
             <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
-              {submitting ? "Signing in..." : "Sign in to TrustVault"}
+              {submitting ? "Signing in..." : "Sign in to Vaultora"}
             </button>
           </form>
 

@@ -80,12 +80,12 @@ export default function DashboardPage() {
         {/* Welcome Hero Banner */}
         <section className="dashboard-hero sunset-gradient-canvas">
           <div>
-            <span className="pill-badge badge-plum">TrustVault Workspace</span>
+            <span className="pill-badge badge-plum">Vaultora Workspace</span>
             <h1 style={{ marginTop: "0.75rem" }}>
               Welcome back, <em className="accent-italic" style={{ color: "var(--caramel)" }}>{user.full_name}</em>
             </h1>
             <p className="plum-muted">
-              Manage your private files, oversee active recipient permissions, and upload documents securely.
+              Secure Document Access &amp; Governance — manage your private files, oversee active recipient permissions, and upload documents safely.
             </p>
           </div>
           <div className="hero-actions">

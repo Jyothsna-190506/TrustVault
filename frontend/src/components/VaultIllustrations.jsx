@@ -1,4 +1,4 @@
-export function TrustVaultLogoMark({ size = 32 }) {
+export function VaultoraLogoMark({ size = 32 }) {
   return (
     <svg
       width={size}
@@ -25,7 +25,7 @@ export function AnimatedVaultIllustration({ compact = false }) {
       xmlns="http://www.w3.org/2000/svg"
       className="vault-illustration"
       style={compact ? { maxWidth: 240 } : undefined}
-      aria-label="Animated TrustVault security vault"
+      aria-label="Animated Vaultora security vault"
     >
       <defs>
         <radialGradient id="vaultWarmGlow" cx="50%" cy="50%" r="55%">
@@ -132,7 +132,7 @@ export function SecureTransferDiagram() {
         </defs>
 
         <path
-          id="trustvault-transfer-curve"
+          id="vaultora-transfer-curve"
           d="M 110 72 Q 260 12, 400 48 T 690 72"
           stroke="url(#curveGrad)"
           strokeWidth="3"
@@ -155,7 +155,7 @@ export function SecureTransferDiagram() {
             <line x1="-6" y1="1" x2="4" y2="1" stroke="#35251F" strokeWidth="2" strokeLinecap="round" />
             <line x1="-6" y1="7" x2="6" y2="7" stroke="#35251F" strokeOpacity="0.4" strokeWidth="2" strokeLinecap="round" />
             <animateMotion dur="4.2s" repeatCount="indefinite" rotate="auto">
-              <mpath href="#trustvault-transfer-curve" />
+              <mpath href="#vaultora-transfer-curve" />
             </animateMotion>
           </g>
         )}

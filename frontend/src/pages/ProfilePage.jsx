@@ -39,7 +39,7 @@ export default function ProfilePage() {
       <div className="auth-split-card" style={{ maxWidth: 940, margin: "0 auto" }}>
         <div className="auth-plum-side sunset-gradient-canvas">
           <div>
-            <span className="pill-badge badge-plum">Verified Account</span>
+            <span className="pill-badge badge-plum">Vaultora • Verified Account</span>
             <h2 style={{ marginTop: "1rem" }}>{user.full_name}</h2>
             <p className="plum-muted">{user.email}</p>
           </div>
@@ -52,7 +52,7 @@ export default function ProfilePage() {
         <div className="auth-form-side">
           <h1>Account Profile</h1>
           <p className="muted-text">
-            Only permitted profile fields can be modified. Email and role privileges are immutable here.
+            Vaultora Secure Document Access &amp; Governance — only permitted profile fields can be modified. Email and role privileges are immutable here.
           </p>
 
           <SecurityLockBanner message={lockMessage} />
